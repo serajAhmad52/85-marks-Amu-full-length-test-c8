@@ -1,0 +1,2824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Integral School - History Test System</title>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.0/firebase-database-compat.js"></script>
+    
+    <!-- Excel Generation Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <!-- Date formatting library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    
+    <!-- MathJax 3 -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true,
+                packages: {'[+]': ['ams']}
+            },
+            options: {
+                skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {load: ['[tex]/ams']},
+            startup: {
+                pageReady() {
+                    return MathJax.startup.defaultPageReady().then(() => {
+                        console.log('MathJax initial typeset complete');
+                    });
+                }
+            }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" id="MathJax-script" async></script>
+    
+    <style>
+        :root {
+            --primary: #2C3E50;
+            --secondary: #3498DB;
+            --accent: #E74C3C;
+            --success: #27AE60;
+            --danger: #C0392B;
+            --warning: #F39C12;
+            --info: #2980B9;
+            --school-color: #1A5276;
+            --teacher-color: #8E44AD;
+            --light-bg: #f8f9fa;
+            --border-color: #dee2e6;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+        
+        /* HEADER STYLES */
+        .header {
+            background: linear-gradient(to right, var(--school-color), var(--primary));
+            color: white;
+            padding: 25px;
+            text-align: center;
+            position: relative;
+        }
+        
+        .main-title {
+            font-size: 32px;
+            font-weight: 900;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            color: #FFD700;
+            letter-spacing: 1px;
+        }
+        
+        .sub-title {
+            font-size: 22px;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #FFF;
+        }
+        
+        .subject-info {
+            font-size: 18px;
+            margin-bottom: 15px;
+            opacity: 0.9;
+            color: #ECF0F1;
+        }
+        
+        .teacher-info-box {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 20px auto;
+            max-width: 600px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+        }
+        
+        .teacher-name {
+            font-size: 20px;
+            font-weight: 700;
+            color: #FFD700;
+            margin-bottom: 5px;
+        }
+        
+        .teacher-email {
+            font-size: 16px;
+            color: #AED6F1;
+            margin-bottom: 5px;
+        }
+        
+        .timer-info {
+            font-size: 20px;
+            font-weight: 700;
+            color: #FF6B6B;
+            margin-top: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 8px 15px;
+            border-radius: 30px;
+            display: inline-block;
+        }
+        
+        .header-buttons {
+            margin-top: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .mode-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid white;
+            padding: 12px 30px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .mode-btn:hover, .mode-btn.active {
+            background: white;
+            color: var(--primary);
+            transform: translateY(-3px);
+        }
+        
+        /* MAIN CONTENT AREA */
+        .main-content {
+            padding: 0;
+        }
+        
+        /* STUDENT SECTION */
+        .student-section, .teacher-section {
+            display: none;
+            min-height: 600px;
+        }
+        
+        .student-section.active, .teacher-section.active {
+            display: block;
+        }
+        
+        /* FORM STYLES */
+        .form-section {
+            padding: 30px;
+        }
+        
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            flex: 1;
+            min-width: 250px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--primary);
+            font-size: 15px;
+        }
+        
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--accent);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.1);
+        }
+        
+        /* DATE SELECTION STYLES */
+        .date-selection {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .date-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* BUTTON STYLES */
+        .action-btn {
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 10px;
+        }
+        
+        .action-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .action-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .start-btn {
+            background: linear-gradient(to right, var(--success), #2ECC71);
+        }
+        
+        .submit-btn {
+            background: linear-gradient(to right, #E74C3C, #C0392B);
+        }
+        
+        .whatsapp-btn {
+            background: #25D366;
+        }
+        
+        .excel-btn {
+            background: #217346;
+        }
+        
+        .pdf-btn {
+            background: #e74c3c;
+        }
+        
+        /* TEST SECTION */
+        .test-section {
+            display: none;
+        }
+        
+        .timer-section {
+            padding: 15px 25px;
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .timer {
+            font-size: 32px;
+            font-weight: 800;
+            color: #FFEB3B;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            min-width: 120px;
+            text-align: center;
+        }
+        
+        /* QUESTIONS */
+        .questions-container {
+            padding: 25px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .question {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .question-text {
+            font-weight: 600;
+            font-size: 17px;
+            margin-bottom: 15px;
+            color: var(--primary);
+            line-height: 1.5;
+        }
+        
+        .options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+        
+        .option-label {
+            display: flex;
+            align-items: flex-start;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 15px;
+            background-color: #f9f9f9;
+        }
+        
+        .option-label:hover {
+            background-color: #e3f2fd;
+            border-color: #90caf9;
+            transform: translateY(-2px);
+        }
+        
+        .option-label.selected {
+            background-color: #bbdefb;
+            border-color: #2196f3;
+            font-weight: bold;
+        }
+        
+        .option-radio {
+            margin-right: 12px;
+            margin-top: 3px;
+            accent-color: var(--primary);
+            transform: scale(1.2);
+        }
+        
+        /* SUBMISSION CONFIRMATION */
+        .confirmation-section {
+            text-align: center;
+            padding: 40px 30px;
+            display: none;
+        }
+        
+        .confirmation-box {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 20px auto;
+            max-width: 700px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e9ecef;
+        }
+        
+        .confirmation-icon {
+            font-size: 70px;
+            color: var(--success);
+            margin-bottom: 20px;
+        }
+        
+        .confirmation-title {
+            color: var(--success);
+            font-size: 28px;
+            margin-bottom: 15px;
+            font-weight: 800;
+        }
+        
+        .confirmation-message {
+            font-size: 18px;
+            line-height: 1.6;
+            color: #555;
+            margin-bottom: 25px;
+        }
+        
+        .teacher-contact-box {
+            background: #E8F4FC;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 25px 0;
+            border-left: 5px solid var(--info);
+            text-align: left;
+        }
+        
+        .teacher-contact-title {
+            color: var(--info);
+            font-weight: 700;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+        
+        .contact-detail {
+            margin: 10px 0;
+            font-size: 16px;
+        }
+        
+        .contact-label {
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        /* TEACHER DASHBOARD */
+        .teacher-dashboard {
+            display: none;
+            padding: 25px;
+        }
+        
+        /* FILTER SECTION */
+        .filter-section {
+            background: var(--light-bg);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: flex-end;
+        }
+        
+        .filter-group {
+            flex: 1;
+            min-width: 180px;
+        }
+        
+        .filter-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: var(--primary);
+            font-size: 14px;
+        }
+        
+        .filter-group select, .filter-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        .filter-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .filter-btn:hover {
+            background: var(--secondary);
+        }
+        
+        /* STATS GRID */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border-top: 5px solid var(--primary);
+            transition: transform 0.3s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-card h3 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+        
+        .stat-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 10px 0;
+        }
+        
+        .stat-subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        /* RESULTS TABLE */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 20px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            max-height: 500px;
+            overflow-y: auto;
+            position: relative;
+        }
+        
+        .table-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1200px;
+        }
+        
+        .results-table th {
+            background: var(--primary);
+            color: white;
+            padding: 15px 12px;
+            text-align: left;
+            font-weight: 700;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+        
+        .results-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+        
+        .results-table tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        
+        .results-table tr:hover {
+            background-color: #e3f2fd;
+        }
+        
+        /* SCORE BADGES */
+        .score-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 13px;
+            display: inline-block;
+        }
+        
+        .excellent { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .good { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        .average { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        .poor { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        
+        /* ACTION BUTTONS IN TABLE */
+        .table-action-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.3s;
+            margin: 2px;
+        }
+        
+        .table-action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .whatsapp-btn-small {
+            background: #25D366;
+            color: white;
+        }
+        
+        .pdf-btn-small {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        /* LOGIN BOX */
+        .login-box {
+            max-width: 400px;
+            margin: 50px auto;
+            background: var(--light-bg);
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .login-title {
+            color: var(--primary);
+            margin-bottom: 25px;
+            text-align: center;
+            font-size: 24px;
+        }
+        
+        /* MESSAGES */
+        .message {
+            padding: 12px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-weight: 600;
+            text-align: center;
+            display: none;
+        }
+        
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .warning { background: #fff3cd; color: #856404; border: 1px solid #ffeaa7; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        
+        /* Password input styling */
+        .password-wrapper {
+            position: relative;
+        }
+        
+        .password-wrapper input {
+            padding-right: 40px;
+        }
+        
+        .toggle-password {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #666;
+        }
+        
+        /* MANUAL ENTRY */
+        .manual-entry {
+            background: #fff8e1;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 1px solid #ffecb3;
+        }
+        
+        .manual-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .manual-grid input, .manual-grid select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        
+        /* WHATSAPP FEEDBACK MODAL */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .modal-title {
+            color: var(--primary);
+            font-size: 20px;
+            font-weight: 700;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+        
+        .feedback-textarea {
+            width: 100%;
+            height: 150px;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            resize: vertical;
+            margin-bottom: 20px;
+        }
+        
+        .preview-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+            margin-bottom: 20px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 14px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+        
+        /* DASHBOARD CONTROLS */
+        .dashboard-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 20px 0;
+            padding: 15px;
+            background: var(--light-bg);
+            border-radius: 10px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .control-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        /* LOADING SPINNER */
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* RESPONSIVE DESIGN */
+        @media (max-width: 1200px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .main-title {
+                font-size: 24px;
+            }
+            
+            .sub-title {
+                font-size: 18px;
+            }
+            
+            .subject-info {
+                font-size: 16px;
+            }
+            
+            .action-btn {
+                padding: 12px 25px;
+                font-size: 16px;
+            }
+            
+            .form-row, .filter-row {
+                flex-direction: column;
+            }
+            
+            .date-selection {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .timer {
+                font-size: 24px;
+                min-width: 100px;
+            }
+            
+            .dashboard-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .control-group {
+                justify-content: center;
+            }
+            
+            .teacher-dashboard {
+                padding: 15px;
+            }
+            
+            .results-table {
+                font-size: 14px;
+            }
+            
+            .results-table th,
+            .results-table td {
+                padding: 8px 6px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 10px;
+                border-radius: 10px;
+            }
+            
+            .header {
+                padding: 15px;
+            }
+            
+            .form-section {
+                padding: 15px;
+            }
+            
+            .action-btn {
+                width: 100%;
+                margin: 5px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- HEADER WITH MODE SELECTION -->
+        <div class="header">
+            <h1 class="main-title">INTEGRAL SCHOOL PAHLAM SB PUR SAHARSA</h1>
+            <h2 class="sub-title">AMU CHAMPS CLASS 9TH</h2>
+            <div class="subject-info">SUBJECT: MATHEMATICS, SCIENCE, CIVICS | FULL LENGTH TEST: 85 MARKS</div>
+            
+            <div class="teacher-info-box">
+                <div class="teacher-name">Teacher: Md Seraj Ahmad</div>
+                <div class="teacher-email">Email: seraj52.sab@gmail.com</div>
+            </div>
+            
+            <div class="timer-info">⏰ Test Duration: 1 Hour 45 Minutes</div>
+            
+            <div class="header-buttons">
+                <button class="mode-btn active" id="studentModeBtn">
+                    <i class="fas fa-user-graduate"></i> Student Mode
+                </button>
+                <button class="mode-btn" id="teacherModeBtn">
+                    <i class="fas fa-chalkboard-teacher"></i> Teacher Mode
+                </button>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <!-- ========== STUDENT SECTION ========== -->
+            <div class="student-section active" id="studentSection">
+                <!-- Student Registration Form -->
+                <div class="form-section" id="studentForm">
+                    <h2 style="text-align: center; color: var(--primary); margin-bottom: 25px;">
+                        <i class="fas fa-user-graduate"></i> Student Registration
+                    </h2>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="studentName">Full Name *</label>
+                            <input type="text" id="studentName" placeholder="Enter your full name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="studentClass">Class *</label>
+                            <select id="studentClass" required>
+                                <option value="">Select Class</option>
+                                <option value="9">Class 9</option>
+                                <option value="10">Class 10</option>
+                                <option value="8">Class 8</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="rollNumber">Roll Number *</label>
+                            <input type="text" id="rollNumber" placeholder="Enter roll number" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="mobileNumber">Mobile Number *</label>
+                            <input type="tel" id="mobileNumber" placeholder="Enter 10-digit mobile" required maxlength="10">
+                        </div>
+                    </div>
+                    
+                    <!-- Test ID Field -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="testId">Test ID *</label>
+                            <input type="text" id="testId" placeholder="Enter 3-digit Test ID (e.g., 001)" required maxlength="3" pattern="[0-9]{3}">
+                        </div>
+                        <div class="form-group">
+                            <label>Test Date *</label>
+                            <div class="date-selection">
+                                <div class="date-group">
+                                    <label for="testDay">Day</label>
+                                    <input type="number" id="testDay" placeholder="DD" min="1" max="31" required>
+                                </div>
+                                <div class="date-group">
+                                    <label for="testMonth">Month</label>
+                                    <select id="testMonth" required>
+                                        <option value="">Select Month</option>
+                                        <option value="01">January</option>
+                                        <option value="02">February</option>
+                                        <option value="03">March</option>
+                                        <option value="04">April</option>
+                                        <option value="05">May</option>
+                                        <option value="06">June</option>
+                                        <option value="07">July</option>
+                                        <option value="08">August</option>
+                                        <option value="09">September</option>
+                                        <option value="10">October</option>
+                                        <option value="11">November</option>
+                                        <option value="12">December</option>
+                                    </select>
+                                </div>
+                                <div class="date-group">
+                                    <label for="testYear">Year</label>
+                                    <select id="testYear" required>
+                                        <option value="">Select Year</option>
+                                        <option value="2026">2026</option>
+                                        <option value="2027">2027</option>
+                                        <option value="2028">2028</option>
+                                        <option value="2029">2029</option>
+                                        <option value="2030">2030</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="text-align: center; margin-top: 30px;">
+                        <button class="action-btn start-btn" id="startTestBtn">
+                            <i class="fas fa-play-circle"></i> Start 85 Marks Test
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Test Section -->
+                <div class="test-section" id="testSection">
+                    <div class="timer-section">
+                        <div style="font-size: 18px;">
+                            <i class="fas fa-clock"></i> Time Remaining:
+                        </div>
+                        <div class="timer" id="timer">105:00</div>
+                    </div>
+                    
+                    <div class="student-info-bar" style="padding: 15px 25px; background: #f0f7ff;" id="studentInfoBar">
+                        <!-- Student info will appear here -->
+                    </div>
+                    
+                    <div class="questions-container" id="questionsContainer">
+                        <!-- Questions will appear here -->
+                    </div>
+                    
+                    <div style="text-align: center; padding: 25px; background: #f5f7fa;">
+                        <button class="action-btn submit-btn" id="submitTestBtn">
+                            <i class="fas fa-paper-plane"></i> Submit Test
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Confirmation Section -->
+                <div class="confirmation-section" id="confirmationSection">
+                    <div class="confirmation-box">
+                        <div class="confirmation-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <h2 class="confirmation-title">✅ Test Submitted Successfully!</h2>
+                        
+                        <div class="confirmation-message">
+                            Your test has been submitted successfully to your teacher.<br>
+                            Your teacher will check your answers and send your score to you via WhatsApp.<br>
+                            Please wait for your results from your teacher.
+                        </div>
+                        
+                        <div class="teacher-contact-box">
+                            <div class="teacher-contact-title">Your Results Will Be Sent By:</div>
+                            <div class="contact-detail">
+                                <span class="contact-label">Teacher:</span> Md Seraj Ahmad (TGT Math Teacher ISLAMIA +2 HIGH SCHOOL SIMRI BAKHTIYARPUR SAHARSA)
+                            </div>
+                            <div class="contact-detail">
+                                <span class="contact-label">Contact:</span> 9576739852
+                            </div>
+                            <div class="contact-detail">
+                                <span class="contact-label">Email:</span> seraj52.sab@gmail.com
+                            </div>
+                            <div class="contact-detail" style="margin-top: 15px; font-style: italic; color: #666;">
+                                <span class="contact-label">Note:</span> For any queries, contact your teacher directly.
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: 30px;">
+                            <button class="action-btn" onclick="location.reload()" style="background: linear-gradient(to right, #8A2387, #F27121);">
+                                <i class="fas fa-redo"></i> 🔁 Take Another Test
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ========== TEACHER SECTION ========== -->
+            <div class="teacher-section" id="teacherSection">
+                <!-- Teacher Login -->
+                <div class="login-box" id="teacherLogin">
+                    <h2 class="login-title">
+                        <i class="fas fa-lock"></i> Teacher Login
+                    </h2>
+                    <div id="loginMessage" class="message"></div>
+                    
+                    <div class="form-group">
+                        <label for="username"><i class="fas fa-user"></i> Username</label>
+                        <input type="text" id="username" placeholder="Enter username" autocomplete="off">
+                    </div>
+                    
+                    <div class="form-group password-wrapper">
+                        <label for="password"><i class="fas fa-key"></i> Password</label>
+                        <input type="password" id="password" placeholder="Enter password" autocomplete="off">
+                        <span class="toggle-password" id="togglePassword">
+                            <i class="fas fa-eye"></i>
+                        </span>
+                    </div>
+                    
+                    <button class="action-btn" id="teacherLoginBtn" style="width: 100%; margin-top: 20px;">
+                        <i class="fas fa-sign-in-alt"></i> Login to Dashboard
+                    </button>
+                </div>
+                
+                <!-- Teacher Dashboard -->
+                <div class="teacher-dashboard" id="teacherDashboard">
+                    <!-- Filter Section -->
+                    <div class="filter-section">
+                        <h3 style="color: var(--primary); margin-bottom: 15px;">
+                            <i class="fas fa-filter"></i> Filter Results
+                        </h3>
+                        <div class="filter-row">
+                            <div class="filter-group">
+                                <label for="filterTestId">Test ID</label>
+                                <select id="filterTestId" class="form-control">
+                                    <option value="all">All Test IDs</option>
+                                    <!-- Test IDs will be populated dynamically -->
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="filterClass">Class</label>
+                                <select id="filterClass" class="form-control">
+                                    <option value="all">All Classes</option>
+                                    <option value="9">Class 9</option>
+                                    <option value="10">Class 10</option>
+                                    <option value="8">Class 8</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="filterDate">Date</label>
+                                <select id="filterDate" class="form-control">
+                                    <option value="all">All Dates</option>
+                                    <option value="today">Today</option>
+                                    <option value="thisWeek">This Week</option>
+                                    <option value="thisMonth">This Month</option>
+                                </select>
+                            </div>
+                            <div class="filter-group">
+                                <label for="filterName">Student Name</label>
+                                <input type="text" id="filterName" placeholder="Enter Name" class="form-control">
+                            </div>
+                            <div>
+                                <button class="filter-btn" onclick="applyFilters()">
+                                    <i class="fas fa-search"></i> Apply Filters
+                                </button>
+                                <button class="filter-btn" onclick="resetFilters()" style="background: var(--warning); margin-left: 10px;">
+                                    <i class="fas fa-redo"></i> Reset
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Stats Cards -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <h3><i class="fas fa-users"></i> Total Students</h3>
+                            <div class="stat-value" id="totalStudents">0</div>
+                            <p class="stat-subtitle">Completed Tests</p>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <h3><i class="fas fa-chart-line"></i> Average Percentage</h3>
+                            <div class="stat-value" id="averageScore">0%</div>
+                            <p class="stat-subtitle">Overall Performance</p>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <h3><i class="fas fa-calendar-day"></i> Today's Tests</h3>
+                            <div class="stat-value" id="todaysTests">0</div>
+                            <p class="stat-subtitle">Submitted Today</p>
+                        </div>
+                        
+                        <div class="stat-card">
+                            <h3><i class="fas fa-trophy"></i> Topper</h3>
+                            <div class="stat-value" id="topScore">0/85</div>
+                            <div class="stat-subtitle" id="topperName">-</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Dashboard Controls -->
+                    <div class="dashboard-controls">
+                        <div class="control-group">
+                            <button class="action-btn" onclick="refreshResults()" style="background: var(--primary);">
+                                <i class="fas fa-sync-alt"></i> Refresh Data
+                            </button>
+                            <button class="action-btn whatsapp-btn" onclick="sendAllWhatsApp()">
+                                <i class="fab fa-whatsapp"></i> Send All on WhatsApp
+                            </button>
+                            <button class="action-btn excel-btn" onclick="exportToExcel()">
+                                <i class="fas fa-file-excel"></i> Export Excel
+                            </button>
+                            <button class="action-btn" onclick="exportCurrentFilterToExcel()" style="background: #3498DB;">
+                                <i class="fas fa-file-export"></i> Export Filtered
+                            </button>
+                        </div>
+                        <div class="control-group">
+                            <button class="action-btn" onclick="logoutTeacher()" style="background: var(--danger);">
+                                <i class="fas fa-sign-out-alt"></i> Logout
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Manual Entry Section -->
+                    <div class="manual-entry">
+                        <h3 style="color: #e65100; margin-bottom: 15px;">
+                            <i class="fas fa-plus-circle"></i> Manual Student Entry
+                        </h3>
+                        <div class="manual-grid">
+                            <input type="text" id="manualName" placeholder="Student Name">
+                            <input type="text" id="manualRoll" placeholder="Roll Number">
+                            <input type="text" id="manualMobile" placeholder="Mobile Number">
+                            <input type="text" id="manualTestId" placeholder="Test ID (3 digits)">
+                            <input type="number" id="manualScore" placeholder="Score (0-85)" min="0" max="85">
+                        </div>
+                        <div class="manual-grid">
+                            <input type="number" id="manualDay" placeholder="Day" min="1" max="31">
+                            <select id="manualMonth">
+                                <option value="">Select Month</option>
+                                <option value="01">January</option>
+                                <option value="02">February</option>
+                                <option value="03">March</option>
+                                <option value="04">April</option>
+                                <option value="05">May</option>
+                                <option value="06">June</option>
+                                <option value="07">July</option>
+                                <option value="08">August</option>
+                                <option value="09">September</option>
+                                <option value="10">October</option>
+                                <option value="11">November</option>
+                                <option value="12">December</option>
+                            </select>
+                            <select id="manualYear">
+                                <option value="">Select Year</option>
+                                <option value="2026">2026</option>
+                                <option value="2027">2027</option>
+                                <option value="2028">2028</option>
+                                <option value="2029">2029</option>
+                                <option value="2030">2030</option>
+                            </select>
+                        </div>
+                        <button onclick="addManualEntry()" style="background: #ff9800; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-top: 10px;">
+                            <i class="fas fa-plus"></i> Add Manual Record
+                        </button>
+                    </div>
+                    
+                    <div id="dashboardMessage" class="message"></div>
+                    
+                    <!-- Results Table -->
+                    <div class="table-container">
+                        <table class="results-table">
+                            <thead class="table-header">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Test ID</th>
+                                    <th>Student Name</th>
+                                    <th>Class</th>
+                                    <th>Roll No</th>
+                                    <th>Mobile</th>
+                                    <th>Test Date</th>
+                                    <th>Score</th>
+                                    <th>%</th>
+                                    <th>Rank</th>
+                                    <th>Time Taken</th>
+                                    <th>Incorrect</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resultsBody">
+                                <tr>
+                                    <td colspan="13" style="text-align: center; padding: 40px; color: #666;">
+                                        <div class="spinner"></div>
+                                        <h3>Loading Results...</h3>
+                                        <p>Please wait while we fetch the data</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- WhatsApp Feedback Modal -->
+    <div class="modal-overlay" id="whatsappModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fab fa-whatsapp"></i> Send Result on WhatsApp</h3>
+                <button class="close-modal" onclick="closeWhatsAppModal()">&times;</button>
+            </div>
+            <div id="modalMessage" class="message"></div>
+            
+            <div class="form-group">
+                <label for="feedbackText">Teacher's Feedback:</label>
+                <textarea id="feedbackText" class="feedback-textarea" placeholder="Enter personalized feedback for the student...">Good effort! Keep practicing.</textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>Preview:</label>
+                <div class="preview-box" id="whatsappPreview">
+                    <!-- Preview will be generated here -->
+                </div>
+            </div>
+            
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button class="filter-btn" onclick="closeWhatsAppModal()" style="background: #666;">
+                    Cancel
+                </button>
+                <button class="filter-btn" onclick="sendWhatsAppMessage()" style="background: #25D366;">
+                    <i class="fab fa-whatsapp"></i> Send on WhatsApp
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== FIREBASE CONFIGURATION ==========
+        const firebaseConfig = {
+            apiKey: "AIzaSyBEK0poHu8M-RTG6e2eaMb0g58uvY32VX4",
+            authDomain: "history-test-52a70.firebaseapp.com",
+            databaseURL: "https://history-test-52a70-default-rtdb.firebaseio.com",
+            projectId: "history-test-52a70",
+            storageBucket: "history-test-52a70.firebasestorage.app",
+            messagingSenderId: "909352882970",
+            appId: "1:904458601300:web:9c387ff0d4226ad2b47ec1"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // ========== GLOBAL VARIABLES ==========
+        let currentMode = 'student';
+        let timeLeft = 6300; // 105 minutes (105 * 60)
+        let timerInterval;
+        let userAnswers = [];
+        let studentData = null;
+        let isTeacherLoggedIn = false;
+        let allResults = [];
+        let testStartTime = null;
+        let isSubmitting = false;
+        let currentStudentForWhatsApp = null;
+        let filteredResults = [];
+
+        // ========== 85 QUESTIONS DATA ==========
+        const questions = [
+            {
+                question: "If $\\left(\\dfrac{2}{3}\\right)^{-3} \\times \\left(\\dfrac{4}{9}\\right)^2 = \\left(\\dfrac{2}{3}\\right)^n$, then the value of $n$ is:",
+                options: ["(a) $-1$", "(b) $1$", "(c) $-3$", "(d) $0$"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "The sum of three consecutive odd numbers is $87$. The square of the middle number is:",
+                options: ["(a) $729$", "(b) $841$", "(c) $961$", "(d) $784$"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "A two-digit number is such that the sum of its digits is $9$. If $27$ is added to it, the digits are reversed. The number is:",
+                options: ["(a) $36$", "(b) $45$", "(c) $63$", "(d) $54$"],
+                correct: 0,
+                correctAnswer: "A"
+            },
+            {
+                question: "If $a + b = 7$ and $ab = 10$, then the value of $a^3 + b^3$ is:",
+                options: ["(a) $133$", "(b) $147$", "(c) $119$", "(d) $126$"],
+                correct: 0,
+                correctAnswer: "A"
+            },
+            {
+                question: "Which of the following is NOT a perfect square?",
+                options: ["(a) $1089$", "(b) $3481$", "(c) $2601$", "(d) $2917$"],
+                correct: 3,
+                correctAnswer: "D"
+            },
+            {
+                question: "The least number that must be subtracted from $2024$ to make it a perfect square is:",
+                options: ["(a) $7$", "(b) $15$", "(c) $23$", "(d) $88$"],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "If $x = \\dfrac{3}{4}$, then the value of $\\dfrac{1 + x}{1 - x} \\div \\dfrac{1 - x^2}{1 + x}$ is:",
+                options: ["(a) $\\dfrac{49}{16}$", "(b) $\\dfrac{7}{4}$", "(c) $\\dfrac{16}{49}$", "(d) $28$"],
+                correct: 3,
+                correctAnswer: "D"
+            },
+            {
+                question: "In a parallelogram $ABCD$, if $\\angle A = (3x - 20)^\\circ$ and $\\angle C = (2x + 40)^\\circ$, then the measure of $\\angle B$ is:",
+                options: ["(a) $20^\\circ$", "(b) $84^\\circ$", "(c) $96^\\circ$", "(d) $116^\\circ$"],
+                correct: 0,
+                correctAnswer: "A"
+            },
+            {
+                question: "A man sells two watches for ₹$1955$ each. On one he gains $15\\%$ and on the other he loses $15\\%$. His overall gain or loss percent is:",
+                options: ["(a) $0\\%$", "(b) $1.5\\%$ gain", "(c) $2.25\\%$ loss", "(d) $3\\%$ loss"],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "The cube of a number is $4913$. What is the square of that number?",
+                options: ["(a) $289$", "(b) $361$", "(c) $529$", "(d) $324$"],
+                correct: 0,
+                correctAnswer: "A"
+            },
+            {
+                question: "If $(x + y)^2 = 49$ and $(x - y)^2 = 9$, then the value of $x^2 + y^2$ is:",
+                options: ["(a) $29$", "(b) $25$", "(c) $36$", "(d) $16$"],
+                correct: 0,
+                correctAnswer: "A"
+            },
+            {
+                question: "A number is first increased by $30\\%$, then decreased by $30\\%$. The net percentage change is:",
+                options: ["(a) $0\\%$", "(b) $6\\%$ increase", "(c) $9\\%$ decrease", "(d) $9\\%$ increase"],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "How many diagonals does a regular polygon with interior angle $140^\\circ$ have?",
+                options: ["(a) $20$", "(b) $27$", "(c) $35$", "(d) $44$"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "If $5^{x+1} + 5^{x-1} = 650$, then $x =$ ?",
+                options: ["(a) $3$", "(b) $4$", "(c) $5$", "(d) $2$"],
+                correct: 0,
+                correctAnswer: "A"
+            },
+            {
+                question: "The value of $\\sqrt{42 + \\sqrt{42 + \\sqrt{42 + \\cdots}}}$ is:",
+                options: ["(a) $6$", "(b) $7$", "(c) $8$", "(d) $9$"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "If $a^2 + \\dfrac{1}{a^2} = 14$, then $a + \\dfrac{1}{a} =$ ?",
+                options: ["(a) $\\pm 3$", "(b) $\\pm 4$", "(c) $\\pm \\sqrt{16}$", "(d) $\\pm \\sqrt{12}$"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "A shopkeeper marks his goods $40\\%$ above cost price and gives a $10\\%$ discount. His profit percent is:",
+                options: ["(a) $26\\%$", "(b) $30\\%$", "(c) $34\\%$", "(d) $36\\%$"],
+                correct: 0,
+                correctAnswer: "A"
+            },
+            {
+                question: "In a rhombus, the lengths of the diagonals are $16$ cm and $30$ cm. Its perimeter is:",
+                options: ["(a) $34$ cm", "(b) $46$ cm", "(c) $68$ cm", "(d) $72$ cm"],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "The smallest perfect square divisible by $12$, $15$, and $20$ is:",
+                options: ["(a) $900$", "(b) $3600$", "(c) $1600$", "(d) $2500$"],
+                correct: 0,
+                correctAnswer: "A"
+            },
+            {
+                question: "If $(x + 2)$ is a factor of $x^3 + ax^2 + 2x + 2a$, then the value of $a$ is:",
+                options: ["(a) $1$", "(b) $-1$", "(c) $2$", "(d) $-2$"],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "The compound interest on ₹$8000$ at $10\\%$ p.a. for $1.5$ years, compounded half-yearly, is:",
+                options: ["(a) ₹$1240$", "(b) ₹$1261$", "(c) ₹$1280$", "(d) ₹$1300$"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "The sum of the interior angles of a polygon is $1620^\\circ$. The number of its sides is:",
+                options: ["(a) $10$", "(b) $11$", "(c) $12$", "(d) $13$"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "If $\\dfrac{3^{2n+1} - 3^n}{3^{n-1}} = 6$, then $n =$ ?",
+                options: ["(a) $1$", "(b) $0$", "(c) $3$", "(d) $4$"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "The value of $\\left( \\dfrac{1}{2} \\right)^{-2} + \\left( \\dfrac{1}{3} \\right)^{-2} + \\left( \\dfrac{1}{4} \\right)^{-2}$ is:",
+                options: ["(a) $21$", "(b) $25$", "(c) $29$", "(d) $33$"],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "In a class of $60$ students, the average marks of $35$ boys is $60$ and that of the remaining girls is $70$. The overall average is:",
+                options: ["(a) $63.33$", "(b) $64.17$", "(c) $65$", "(d) $66.25$"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "What is the essence of secularism?",
+                options: ["(a) Promoting one religion over others", "(b) Ensuring justice for all, irrespective of religion", "(c) Banning all religious practices", "(d) Encouraging retaliation against religious discrimination"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Why is it important to separate religion from the State in a democracy?",
+                options: ["(a) To ensure that only the majority religion is practiced", "(b) To prevent tyranny of the majority over religious minorities", "(c) To make all citizens follow the same rituals", "(d) To allow the State to collect religious taxes"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Which of the following is NOT an objective of Indian secularism?",
+                options: ["(a) Preventing one religious community from dominating another", "(b) Ensuring the State enforces a common religious code", "(c) Preventing domination within the same religious community", "(d) Protecting individuals' freedom to practice any religion"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "In India, government schools do not celebrate religious festivals because:",
+                options: ["(a) Festivals are banned in public institutions", "(b) They follow a policy of treating all religions equally", "(c) Students are not allowed to pray in school", "(d) Only private schools can function on holidays"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "The Indian State allows Sikhs to wear turbans instead of helmets while driving. This is an example of:",
+                options: ["(a) Religious discrimination", "(b) Strategy of non-interference", "(c) Strategy of retaliation", "(d) Violation of traffic rules"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "The Indian Constitution bans untouchability. This is an example of:",
+                options: ["(a) Strategy of distancing", "(b) Strategy of non-interference", "(c) Strategy of intervention", "(d) Strategy of retaliation"],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "How is Indian secularism different from American secularism?",
+                options: ["(a) India does not allow any religious practices", "(b) The U.S. follows a policy of 'principled distance'", "(c) India allows State intervention in religion for reform", "(d) The U.S. bans all religious symbols in schools"],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "\"Principled distance\" in Indian secularism means:",
+                options: ["(a) Complete separation of religion and State", "(b) The State may interfere in religion based on constitutional ideals", "(c) Only minority religions can be reformed", "(d) The State promotes all religions equally"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Which Fundamental Right protects religious freedom in India?",
+                options: ["(a) Right to Equality", "(b) Right to Freedom", "(c) Right to Freedom of Religion", "(d) Right against Exploitation"],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "The French law banning religious symbols in schools primarily affected:",
+                options: ["(a) Christian students", "(b) Hindu students", "(c) Immigrant girls wearing headscarves", "(d) Sikh boys wearing turbans"],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "A Constitution is essential for a country because it:",
+                options: ["(a) Lists all government employees", "(b) Provides a set of constitutive rules agreed upon by citizens", "(c) Mandates military service", "(d) Fixes the national language permanently"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "The Constituent Assembly of India was formed in:",
+                options: ["(a) $1934$", "(b) $1946$", "(c) $1950$", "(d) $1947$"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Who is known as the 'Father of the Indian Constitution'?",
+                options: ["(a) Jawaharlal Nehru", "(b) Mahatma Gandhi", "(c) Sardar Patel", "(d) Dr. B.R. Ambedkar"],
+                correct: 3,
+                correctAnswer: "D"
+            },
+            {
+                question: "The Indian Constitution was adopted on:",
+                options: ["(a) 15 August 1947", "(b) 26 January 1950", "(c) 24 January 1950", "(d) 26 November 1949"],
+                correct: 3,
+                correctAnswer: "D"
+            },
+            {
+                question: "Which of the following is NOT a key feature of the Indian Constitution?",
+                options: ["(a) Federalism", "(b) Monarchy", "(c) Parliamentary form of government", "(d) Separation of powers"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Universal Adult Franchise in India means:",
+                options: ["(a) Only educated adults can vote", "(b) All citizens aged 18 and above can vote", "(c) Voting is compulsory", "(d) Only property owners can vote"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "\"Separation of Powers\" refers to the division of government into:",
+                options: ["(a) Central, State, and Local", "(b) Legislature, Executive, Judiciary", "(c) Political parties and civil society", "(d) Military, police, and bureaucracy"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Which Fundamental Right prohibits child labour?",
+                options: ["(a) Right to Equality", "(b) Right against Exploitation", "(c) Right to Freedom", "(d) Cultural and Educational Rights"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "The Right to Constitutional Remedies allows citizens to:",
+                options: ["(a) Change the Constitution", "(b) Move the court if Fundamental Rights are violated", "(c) Demand new elections", "(d) Form a new political party"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "The term \"State\" in constitutional context refers to:",
+                options: ["(a) Only the central government", "(b) A temporary ruling party", "(c) A political institution representing sovereign people", "(d) Only law enforcement agencies"],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "The story of Omprakash Valmiki (Class VII) highlights the violation of which Fundamental Right?",
+                options: ["(a) Right to Freedom", "(b) Right to Equality", "(c) Right to Education", "(d) Right to Property"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "What does \"tyranny of the majority\" mean?",
+                options: ["(a) Minorities rule over the majority", "(b) Majority uses power to suppress minority interests", "(c) Equal power sharing between all groups", "(d) Religious leaders controlling elections"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Why did Nepal adopt a new Constitution in 2015?",
+                options: ["(a) To restore monarchy", "(b) To reflect its transition to a democratic republic", "(c) To ban all religions", "(d) To join the European Union"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Which example shows intra-religious domination?",
+                options: ["(a) Muslims discriminating against Christians", "(b) Upper-caste Hindus practicing untouchability against Dalits", "(c) Sikhs not allowed to wear turbans", "(d) Government banning all temples"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "The Indian State's support to minority-run educational institutions is linked to:",
+                options: ["(a) Right to Equality", "(b) Cultural and Educational Rights", "(c) Right to Property", "(d) Directive Principles only"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Which scenario violates the secular principles of the Indian Constitution?",
+                options: ["(a) Government schools remaining neutral on religion", "(b) A law banning religious conversion", "(c) A public holiday for Diwali, Eid, and Christmas", "(d) State funding all schools equally regardless of management"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "\"Freedom to interpret\" in the context of religion means:",
+                options: ["(a) Only priests can explain religious texts", "(b) Individuals can understand religion in their own way", "(c) The State decides religious meanings", "(d) All must follow one interpretation"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "The Pledge of Allegiance in U.S. schools including \"under God\" has been challenged because it:",
+                options: ["(a) Promotes atheism", "(b) Violates church-State separation", "(c) Is not in English", "(d) Encourages democracy"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Which of the following best explains why India is a secular country?",
+                options: ["(a) It has no religious people", "(b) The State has no official religion and treats all equally", "(c) All citizens follow the same religion", "(d) Religious education is banned"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "The Constitution helps \"save us from ourselves\" by:",
+                options: ["(a) Banning television", "(b) Preventing impulsive decisions that harm democracy", "(c) Making all decisions for citizens", "(d) Appointing dictators during crises"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "A farmer grows pea plants (a leguminous crop) in one season and wheat in the next season on the same field. What is the primary benefit of this practice?",
+                options: ["(a) It reduces the need for irrigation.", "(b) It naturally replenishes soil nitrogen.", "(c) It helps in weed control.", "(d) It prevents soil erosion."],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Which of the following processes is essential for making bread soft and fluffy?",
+                options: ["(a) Nitrogen fixation by bacteria", "(b) Production of antibiotics", "(c) Fermentation by yeast releasing carbon dioxide", "(d) Decomposition by fungi"],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "Why are coal and petroleum classified as non-renewable resources?",
+                options: ["(a) They are formed from living organisms.", "(b) They cause air pollution when burnt.", "(c) They take millions of years to form and are being used rapidly.", "(d) They are found deep inside the earth."],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "In an experiment, three substances are heated: kerosene, wood, and paper. Which one is most likely to catch fire easily, and why?",
+                options: ["(a) Wood, because it is solid.", "(b) Paper, because it has a low ignition temperature.", "(c) Kerosene, because it has a low ignition temperature.", "(d) All will catch fire at the same time."],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "A wildlife sanctuary and a national park are both protected areas. What is a key difference between them?",
+                options: ["(a) A national park protects plants, while a sanctuary protects only animals.", "(b) Human activities are more restricted in a national park.", "(c) A sanctuary is always larger than a national park.", "(d) Only national parks help in conserving biodiversity."],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "In animals, what is the fundamental difference between internal fertilisation and external fertilisation?",
+                options: ["(a) Internal fertilisation always leads to viviparity.", "(b) Internal fertilisation occurs inside the female's body.", "(c) External fertilisation occurs only in water.", "(d) The number of offspring produced."],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "The onset of puberty is triggered by the secretion of certain hormones. Which gland is primarily responsible for releasing these hormones?",
+                options: ["(a) Pancreas", "(b) Pituitary gland", "(c) Thyroid gland", "(d) Adrenal gland"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "A boy pushes a heavy wall but fails to move it. Which of the following is true in this situation?",
+                options: ["(a) No force is applied because the wall didn't move.", "(b) He applies a force, and the wall applies an equal and opposite force.", "(c) He does work on the wall.", "(d) Only the wall applies a force."],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Why is friction considered a necessary evil?",
+                options: ["(a) It only causes wear and tear.", "(b) It helps in writing, walking, and braking but also opposes motion and produces heat.", "(c) It can be completely eliminated.", "(d) It is not a contact force."],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Sound needs a medium to travel. What does the experiment with an electric bell in a bell jar (air being removed) demonstrate?",
+                options: ["(a) Sound can travel in vacuum.", "(b) Sound travels faster in solids.", "(c) Sound cannot travel through vacuum.", "(d) Sound is a form of energy."],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "When electric current is passed through copper sulphate solution using copper electrodes, a reddish-brown deposit is found on one electrode. This is an example of:",
+                options: ["(a) Magnetic effect of current", "(b) Heating effect of current", "(c) Chemical effect of current (electroplating)", "(d) Conductivity of the solution"],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "During a thunderstorm, it is safer to be inside a car than under a tree. This is because the car's metal body:",
+                options: ["(a) Insulates you from lightning.", "(b) Absorbs the lightning strike.", "(c) Provides electrostatic shielding.", "(d) Is not a good conductor."],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "A student observes that the size of the shadow of a pencil changes when the distance between the pencil and the screen is changed, but the light source remains fixed. What factor is being demonstrated here?",
+                options: ["(a) The rectilinear propagation of light.", "(b) That shadows are always black.", "(c) The size of the shadow depends on the distance between the object and the screen.", "(d) Reflection of light."],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "Which of the following methods is most effective for controlling weeds (unwanted plants) in a crop field without harming the main crop or environment in the long run?",
+                options: ["(a) Using excessive chemical weedicides", "(b) Regular manual removal (weeding)", "(c) Flooding the field with water", "(d) Not cultivating the field"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "A disease like cholera spreads rapidly. Which of the following is the most likely mode of transmission that involves microorganisms?",
+                options: ["(a) Through air when an infected person sneezes.", "(b) Through contaminated food or water.", "(c) Through sexual contact.", "(d) Through mosquito bites."],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Why is CNG (Compressed Natural Gas) considered a better fuel than petrol for vehicles?",
+                options: ["(a) It is more expensive.", "(b) It burns more completely, producing fewer harmful gases.", "(c) It is a solid fuel.", "(d) It is exhaustible."],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "If a substance burns with a flame, it likely indicates:",
+                options: ["(a) It is a solid fuel.", "(b) It is undergoing rapid combustion.", "(c) It is vaporising and the vapours are burning.", "(d) It has a very high ignition temperature."],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "Project Tiger was launched in India primarily to:",
+                options: ["(a) Create more zoos.", "(b) Ensure the survival and maintenance of the tiger population.", "(c) Promote tourism in forests.", "(d) Capture tigers for breeding."],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Which of the following is correct for asexual reproduction?",
+                options: ["(a) It always involves two parents.", "(b) It produces offspring that are genetically identical to the parent.", "(c) It produces seeds.", "(d) It is found only in plants."],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "The changes during puberty (like growth of hair, voice change) are caused by hormones. What is the main role of these hormones?",
+                options: ["(a) To digest food.", "(b) To act as messengers instructing various body parts to develop.", "(c) To fight diseases.", "(d) To provide energy."],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Pressure is defined as force per unit area. Why does a sharp knife cut better than a blunt one?",
+                options: ["(a) It applies more force.", "(b) For the same force, the sharp edge has less area, resulting in more pressure.", "(c) The blunt knife has more pressure.", "(d) The material of the knife is different."],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Why do soles of shoes and tyres of vehicles have grooves and patterns on them?",
+                options: ["(a) To reduce their weight.", "(b) To increase friction for better grip.", "(c) To make them look attractive.", "(d) To reduce friction for smooth movement."],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "The frequency of a sound wave determines its:",
+                options: ["(a) Loudness", "(b) Pitch (shrillness or flatness)", "(c) Amplitude", "(d) Speed"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Why is the iron used in bridges and cars often electroplated with zinc?",
+                options: ["(a) To make it look shiny.", "(b) To make it heavier.", "(c) To prevent rusting (sacrificial protection).", "(d) To make it a better conductor of electricity."],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "When a glass rod is rubbed with silk, it becomes positively charged. This happens because:",
+                options: ["(a) Positive charges are created on the rod.", "(b) The rod gains extra protons.", "(c) The rod loses some electrons to the silk.", "(d) Negative charges are destroyed."],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "Kavita sees a rainbow in the sky after rain. Which phenomenon of light is primarily responsible for the formation of a rainbow?",
+                options: ["(a) Reflection of light", "(b) Refraction and dispersion of sunlight by water droplets", "(c) Scattering of light", "(d) Absorption of light"],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "Why is it advised to treat seeds with fungicides before sowing?",
+                options: ["(a) To provide them with nutrients.", "(b) To protect them from insect pests in the soil.", "(c) To protect them from fungal diseases.", "(d) To increase their weight."],
+                correct: 2,
+                correctAnswer: "C"
+            },
+            {
+                question: "Why is it important to vaccinate children against diseases like polio?",
+                options: ["(a) The vaccine contains weak germs that trigger the body to develop memory cells for future defence.", "(b) The vaccine kills all germs present in the body.", "(c) The vaccine provides instant energy to fight disease.", "(d) The vaccine is a type of antibiotic."],
+                correct: 0,
+                correctAnswer: "A"
+            },
+            {
+                question: "Why is it crucial to develop alternative sources of energy like solar and wind energy?",
+                options: ["(a) They are more polluting.", "(b) To reduce the dependence on exhaustible fossil fuels.", "(c) They are easier to transport.", "(d) They work only during the day."],
+                correct: 1,
+                correctAnswer: "B"
+            },
+            {
+                question: "If you pour water on a petrol fire, it might spread instead of extinguishing it. What is the scientific reason?",
+                options: ["(a) Water is lighter than petrol and sinks below it.", "(b) Petrol has a lower ignition temperature than water.", "(c) Water and petrol do not mix. Petrol floats, continues to burn, and may spread with flowing water.", "(d) Water reacts with petrol to produce more flames."],
+                correct: 2,
+                correctAnswer: "C"
+            }
+        ];
+
+        // ========== INITIALIZE PAGE ==========
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log("Integral School Test System Initialized");
+            
+            // Mode buttons
+            document.getElementById('studentModeBtn').addEventListener('click', () => switchMode('student'));
+            document.getElementById('teacherModeBtn').addEventListener('click', () => switchMode('teacher'));
+            
+            // Student buttons
+            document.getElementById('startTestBtn').addEventListener('click', startTest);
+            document.getElementById('submitTestBtn').addEventListener('click', submitTest);
+            
+            // Teacher buttons
+            document.getElementById('teacherLoginBtn').addEventListener('click', loginTeacher);
+            
+            // Toggle password visibility
+            document.getElementById('togglePassword').addEventListener('click', function() {
+                const passwordInput = document.getElementById('password');
+                const icon = this.querySelector('i');
+                if (passwordInput.type === 'password') {
+                    passwordInput.type = 'text';
+                    icon.className = 'fas fa-eye-slash';
+                } else {
+                    passwordInput.type = 'password';
+                    icon.className = 'fas fa-eye';
+                }
+            });
+            
+            // Check if teacher was already logged in
+            if (localStorage.getItem('teacherLoggedIn') === 'true') {
+                isTeacherLoggedIn = true;
+                document.getElementById('teacherLogin').style.display = 'none';
+                document.getElementById('teacherDashboard').style.display = 'block';
+                loadResults();
+            }
+        });
+
+        // ========== MODE SWITCHING ==========
+        function switchMode(mode) {
+            currentMode = mode;
+            
+            // Update active button
+            document.getElementById('studentModeBtn').classList.toggle('active', mode === 'student');
+            document.getElementById('teacherModeBtn').classList.toggle('active', mode === 'teacher');
+            
+            // Show/hide sections
+            document.getElementById('studentSection').classList.toggle('active', mode === 'student');
+            document.getElementById('teacherSection').classList.toggle('active', mode === 'teacher');
+            
+            // Reset student section to form
+            if (mode === 'student') {
+                document.getElementById('studentForm').style.display = 'block';
+                document.getElementById('testSection').style.display = 'none';
+                document.getElementById('confirmationSection').style.display = 'none';
+                isSubmitting = false;
+                userAnswers = [];
+                timeLeft = 6300;
+                if (timerInterval) clearInterval(timerInterval);
+            }
+        }
+
+        // ========== STUDENT FUNCTIONS ==========
+        function startTest() {
+            const name = document.getElementById('studentName').value.trim();
+            const studentClass = document.getElementById('studentClass').value;
+            const rollNumber = document.getElementById('rollNumber').value.trim();
+            const mobile = document.getElementById('mobileNumber').value.trim();
+            const testId = document.getElementById('testId').value.trim();
+            const day = document.getElementById('testDay').value.trim();
+            const month = document.getElementById('testMonth').value;
+            const year = document.getElementById('testYear').value;
+            
+            // Validation
+            if (!name || !studentClass || !rollNumber || !mobile || !testId || !day || !month || !year) {
+                alert('Please fill all required fields!');
+                return;
+            }
+            
+            if (mobile.length !== 10 || !/^\d+$/.test(mobile)) {
+                alert('Please enter a valid 10-digit mobile number!');
+                return;
+            }
+            
+            if (testId.length !== 3 || !/^\d{3}$/.test(testId)) {
+                alert('Please enter a valid 3-digit Test ID!');
+                return;
+            }
+            
+            const dayNum = parseInt(day);
+            if (dayNum < 1 || dayNum > 31) {
+                alert('Please enter a valid day (1-31)!');
+                return;
+            }
+            
+            const formattedDay = day.padStart(2, '0');
+            const testDate = `${formattedDay}/${month}/${year}`;
+            const testDateDB = `${formattedDay}${month}${year}`;
+            
+            // Check for existing submission
+            checkExistingSubmission(testId, rollNumber, testDateDB, function(exists) {
+                if (exists) {
+                    alert('⚠️ You have already submitted this test!\nPlease contact your teacher if you need to retake.');
+                    return;
+                }
+                
+                // Save student data
+                studentData = {
+                    name: name,
+                    class: studentClass,
+                    rollNumber: rollNumber,
+                    mobile: mobile,
+                    testId: testId,
+                    testDate: testDate,
+                    testDateDB: testDateDB,
+                    timestamp: new Date().toISOString(),
+                    uniqueId: 'TEST_' + Date.now(),
+                    testStartTime: new Date().toISOString()
+                };
+                
+                testStartTime = new Date();
+                
+                // Switch to test section
+                document.getElementById('studentForm').style.display = 'none';
+                document.getElementById('testSection').style.display = 'block';
+                
+                // Display student info
+                document.getElementById('studentInfoBar').innerHTML = `
+                    <div style="display: flex; flex-wrap: wrap; gap: 15px; justify-content: space-between; align-items: center;">
+                        <div><strong><i class="fas fa-user"></i> Name:</strong> ${name}</div>
+                        <div><strong><i class="fas fa-graduation-cap"></i> Class:</strong> ${studentClass}</div>
+                        <div><strong><i class="fas fa-hashtag"></i> Roll No:</strong> ${rollNumber}</div>
+                        <div><strong><i class="fas fa-id-card"></i> Test ID:</strong> ${testId}</div>
+                        <div><strong><i class="fas fa-calendar"></i> Date:</strong> ${testDate}</div>
+                    </div>
+                `;
+                
+                // Render questions
+                renderQuestions();
+                
+                // Start timer
+                startTimer();
+            });
+        }
+
+        function checkExistingSubmission(testId, rollNumber, testDate, callback) {
+            const uniqueKey = `${testId}_${rollNumber}_${testDate}`;
+            
+            database.ref('multiSubjectTestResults/' + uniqueKey).once('value')
+                .then(snapshot => {
+                    callback(snapshot.exists());
+                })
+                .catch(error => {
+                    console.error('Error checking submission:', error);
+                    callback(false);
+                });
+        }
+
+        function renderQuestions() {
+            const container = document.getElementById('questionsContainer');
+            container.innerHTML = '';
+            
+            questions.forEach((q, index) => {
+                const div = document.createElement('div');
+                div.className = 'question';
+                div.innerHTML = `
+                    <div class="question-text">
+                        <span style="color: var(--primary); font-weight: 800; background: #e3f2fd; padding: 2px 8px; border-radius: 4px;">Q${index + 1}</span> ${q.question}
+                    </div>
+                    <div class="options">
+                        ${q.options.map((opt, optIndex) => `
+                            <label class="option-label" data-q="${index}" data-opt="${optIndex}">
+                                <input type="radio" name="q${index}" class="option-radio" value="${optIndex}">
+                                <span class="option-text">${opt}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+            
+            // Add click events to options
+            document.querySelectorAll('.option-label').forEach(option => {
+                option.addEventListener('click', function(e) {
+                    const qIndex = parseInt(this.getAttribute('data-q'));
+                    const optIndex = parseInt(this.getAttribute('data-opt'));
+                    
+                    // Remove selected class from other options in this question
+                    document.querySelectorAll(`.option-label[data-q="${qIndex}"]`).forEach(opt => {
+                        opt.classList.remove('selected');
+                        opt.querySelector('.option-radio').checked = false;
+                    });
+                    
+                    // Add selected class to clicked option
+                    this.classList.add('selected');
+                    this.querySelector('.option-radio').checked = true;
+                    
+                    // Store answer
+                    userAnswers[qIndex] = optIndex;
+                });
+            });
+            
+            // Process MathJax
+            if (window.MathJax) {
+                setTimeout(() => {
+                    MathJax.typesetPromise();
+                }, 500);
+            }
+        }
+
+        function startTimer() {
+            updateTimer();
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimer();
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    alert('⏰ Time is up! Test will be submitted automatically.');
+                    submitTest();
+                }
+            }, 1000);
+        }
+
+        function updateTimer() {
+            const hours = Math.floor(timeLeft / 3600);
+            const minutes = Math.floor((timeLeft % 3600) / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('timer').textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Change color based on remaining time
+            if (timeLeft < 300) { // Less than 5 minutes
+                document.getElementById('timer').style.color = '#ff0000';
+            } else if (timeLeft < 600) { // Less than 10 minutes
+                document.getElementById('timer').style.color = '#ff9900';
+            }
+        }
+
+        async function submitTest() {
+            // Prevent duplicate submissions
+            if (isSubmitting) {
+                console.log("Submission already in progress...");
+                return;
+            }
+            
+            isSubmitting = true;
+            document.getElementById('submitTestBtn').disabled = true;
+            document.getElementById('submitTestBtn').innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+            
+            clearInterval(timerInterval);
+            
+            // Calculate time taken
+            const testEndTime = new Date();
+            const timeTakenSeconds = Math.floor((testEndTime - testStartTime) / 1000);
+            const hours = Math.floor(timeTakenSeconds / 3600);
+            const minutes = Math.floor((timeTakenSeconds % 3600) / 60);
+            const seconds = timeTakenSeconds % 60;
+            const timeTakenFormatted = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Calculate score and incorrect questions
+            let score = 0;
+            const incorrectQuestionsList = [];
+            
+            questions.forEach((q, index) => {
+                if (userAnswers[index] === q.correct) {
+                    score++;
+                } else if (userAnswers[index] !== undefined) {
+                    incorrectQuestionsList.push(index + 1);
+                } else {
+                    // Question not attempted
+                    incorrectQuestionsList.push(index + 1);
+                }
+            });
+            
+            const percentage = ((score / questions.length) * 100).toFixed(2);
+            const incorrectQuestionsText = incorrectQuestionsList.map(q => `Q${q}`).join(', ');
+            
+            // Complete student data
+            studentData.score = score;
+            studentData.percentage = percentage;
+            studentData.testCompleted = new Date().toISOString();
+            studentData.submitDate = new Date().toLocaleDateString();
+            studentData.incorrectQuestions = incorrectQuestionsList.length;
+            studentData.incorrectQuestionsList = incorrectQuestionsList;
+            studentData.incorrectQuestionsText = incorrectQuestionsText;
+            studentData.answers = userAnswers;
+            studentData.testEndTime = testEndTime.toISOString();
+            studentData.timeTaken = timeTakenFormatted;
+            studentData.timeTakenSeconds = timeTakenSeconds;
+            studentData.totalQuestions = questions.length;
+            studentData.totalMarks = questions.length;
+            studentData.testName = "Mathematics, Science, Civics - 85 Marks Test";
+            
+            // Generate unique Firebase key
+            const uniqueKey = `${studentData.testId}_${studentData.rollNumber}_${studentData.testDateDB}`;
+            studentData.firebaseKey = uniqueKey;
+            
+            // Save to Firebase
+            const saved = await saveToFirebase(studentData);
+            
+            if (saved) {
+                // Show confirmation
+                document.getElementById('testSection').style.display = 'none';
+                document.getElementById('confirmationSection').style.display = 'block';
+                
+                // Add to localStorage as backup
+                saveToLocalStorage(studentData);
+            } else {
+                alert("Failed to submit test. Please try again.");
+                isSubmitting = false;
+                document.getElementById('submitTestBtn').disabled = false;
+                document.getElementById('submitTestBtn').innerHTML = '<i class="fas fa-paper-plane"></i> Submit Test';
+            }
+        }
+
+        async function saveToFirebase(data) {
+            try {
+                const uniqueKey = data.firebaseKey;
+                
+                // Save all required data
+                await database.ref('multiSubjectTestResults/' + uniqueKey).set({
+                    // Student Info
+                    name: data.name,
+                    class: data.class,
+                    rollNumber: data.rollNumber,
+                    mobile: data.mobile,
+                    testId: data.testId,
+                    testDate: data.testDate,
+                    testDateDB: data.testDateDB,
+                    
+                    // Test Results
+                    score: data.score,
+                    percentage: data.percentage,
+                    totalQuestions: data.totalQuestions,
+                    totalMarks: data.totalMarks,
+                    
+                    // Time Tracking
+                    testStartTime: data.testStartTime,
+                    testEndTime: data.testEndTime,
+                    timeTaken: data.timeTaken,
+                    timeTakenSeconds: data.timeTakenSeconds,
+                    
+                    // Incorrect Questions
+                    incorrectQuestions: data.incorrectQuestions,
+                    incorrectQuestionsList: data.incorrectQuestionsList,
+                    incorrectQuestionsText: data.incorrectQuestionsText,
+                    
+                    // Metadata
+                    timestamp: new Date().toISOString(),
+                    testCompleted: data.testCompleted,
+                    submitDate: data.submitDate,
+                    uniqueId: uniqueKey,
+                    firebaseKey: uniqueKey,
+                    testName: data.testName
+                });
+                
+                return true;
+            } catch (error) {
+                console.error('Error saving to Firebase:', error);
+                return false;
+            }
+        }
+
+        function saveToLocalStorage(data) {
+            let existing = localStorage.getItem('multiSubjectTestResults');
+            let allResults = existing ? JSON.parse(existing) : [];
+            
+            // Check for duplicates
+            const duplicateIndex = allResults.findIndex(r => 
+                r.testId === data.testId && 
+                r.rollNumber === data.rollNumber && 
+                r.testDateDB === data.testDateDB
+            );
+            
+            if (duplicateIndex === -1) {
+                allResults.push(data);
+                localStorage.setItem('multiSubjectTestResults', JSON.stringify(allResults));
+            }
+        }
+
+        // ========== TEACHER FUNCTIONS ==========
+        function loginTeacher() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const messageDiv = document.getElementById('loginMessage');
+            
+            // Clear any existing message
+            messageDiv.style.display = 'none';
+            
+            // Default credentials
+            const defaultUsername = 'teacher';
+            const defaultPassword = '1234';
+            
+            if (username === defaultUsername && password === defaultPassword) {
+                isTeacherLoggedIn = true;
+                localStorage.setItem('teacherLoggedIn', 'true');
+                
+                // Show dashboard
+                document.getElementById('teacherLogin').style.display = 'none';
+                document.getElementById('teacherDashboard').style.display = 'block';
+                
+                // Load results
+                loadResults();
+                
+                showLoginMessage('✅ Login successful! Loading dashboard...', 'success');
+            } else {
+                showLoginMessage('❌ Invalid username or password! Use: teacher / 1234', 'error');
+            }
+            
+            // Clear input fields
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+        }
+
+        function showLoginMessage(text, type) {
+            const messageDiv = document.getElementById('loginMessage');
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+            setTimeout(() => messageDiv.style.display = 'none', 3000);
+        }
+
+        function showDashboardMessage(text, type) {
+            const messageDiv = document.getElementById('dashboardMessage');
+            messageDiv.textContent = text;
+            messageDiv.className = `message ${type}`;
+            messageDiv.style.display = 'block';
+            setTimeout(() => messageDiv.style.display = 'none', 3000);
+        }
+
+        function logoutTeacher() {
+            isTeacherLoggedIn = false;
+            localStorage.removeItem('teacherLoggedIn');
+            document.getElementById('teacherDashboard').style.display = 'none';
+            document.getElementById('teacherLogin').style.display = 'block';
+            showDashboardMessage('Logged out successfully!', 'success');
+        }
+
+        async function loadResults() {
+            try {
+                // Show loading
+                document.getElementById('resultsBody').innerHTML = `
+                    <tr>
+                        <td colspan="13" style="text-align: center; padding: 40px;">
+                            <div class="spinner"></div>
+                            <h3>Loading Results...</h3>
+                        </td>
+                    </tr>
+                `;
+                
+                // Load from Firebase
+                const snapshot = await database.ref('multiSubjectTestResults').once('value');
+                const resultsData = snapshot.val();
+                allResults = [];
+                
+                if (resultsData) {
+                    Object.keys(resultsData).forEach(key => {
+                        allResults.push({
+                            id: key,
+                            ...resultsData[key]
+                        });
+                    });
+                }
+                
+                // Calculate ranks
+                calculateRanks(allResults);
+                
+                // Update Test ID filter dropdown
+                updateTestIdFilter();
+                
+                // Display results
+                filteredResults = [...allResults];
+                updateStats(filteredResults);
+                displayResults(filteredResults);
+                
+            } catch (error) {
+                console.error('Error loading from Firebase:', error);
+                // Fallback to localStorage
+                let data = localStorage.getItem('multiSubjectTestResults');
+                allResults = data ? JSON.parse(data) : [];
+                calculateRanks(allResults);
+                updateTestIdFilter();
+                filteredResults = [...allResults];
+                updateStats(filteredResults);
+                displayResults(filteredResults);
+            }
+        }
+
+        function calculateRanks(results) {
+            // Group by testId
+            const tests = {};
+            results.forEach(result => {
+                if (!tests[result.testId]) {
+                    tests[result.testId] = [];
+                }
+                tests[result.testId].push(result);
+            });
+            
+            // Calculate rank within each test
+            Object.keys(tests).forEach(testId => {
+                const testResults = tests[testId];
+                
+                // Sort by score descending, then by time taken ascending
+                testResults.sort((a, b) => {
+                    if (b.score !== a.score) {
+                        return b.score - a.score;
+                    }
+                    return (a.timeTakenSeconds || 0) - (b.timeTakenSeconds || 0);
+                });
+                
+                // Assign ranks
+                testResults.forEach((result, index) => {
+                    result.rank = index + 1;
+                });
+            });
+        }
+
+        function updateTestIdFilter() {
+            const filterSelect = document.getElementById('filterTestId');
+            const testIds = [...new Set(allResults.map(r => r.testId).filter(Boolean))].sort();
+            
+            // Clear existing options except the first one
+            filterSelect.innerHTML = '<option value="all">All Test IDs</option>';
+            
+            // Add test IDs
+            testIds.forEach(testId => {
+                const option = document.createElement('option');
+                option.value = testId;
+                option.textContent = testId;
+                filterSelect.appendChild(option);
+            });
+        }
+
+        function applyFilters() {
+            const testIdFilter = document.getElementById('filterTestId').value;
+            const classFilter = document.getElementById('filterClass').value;
+            const dateFilter = document.getElementById('filterDate').value;
+            const nameFilter = document.getElementById('filterName').value.trim().toLowerCase();
+            
+            let filtered = [...allResults];
+            
+            // Apply test ID filter
+            if (testIdFilter !== 'all') {
+                filtered = filtered.filter(result => result.testId === testIdFilter);
+            }
+            
+            // Apply class filter
+            if (classFilter !== 'all') {
+                filtered = filtered.filter(result => result.class == classFilter);
+            }
+            
+            // Apply date filter
+            if (dateFilter !== 'all') {
+                const today = new Date();
+                filtered = filtered.filter(result => {
+                    const resultDate = new Date(result.testCompleted || result.timestamp);
+                    
+                    if (dateFilter === 'today') {
+                        return resultDate.toDateString() === today.toDateString();
+                    } else if (dateFilter === 'thisWeek') {
+                        const weekAgo = new Date();
+                        weekAgo.setDate(today.getDate() - 7);
+                        return resultDate >= weekAgo;
+                    } else if (dateFilter === 'thisMonth') {
+                        return resultDate.getMonth() === today.getMonth() && 
+                               resultDate.getFullYear() === today.getFullYear();
+                    }
+                    return true;
+                });
+            }
+            
+            // Apply name filter
+            if (nameFilter) {
+                filtered = filtered.filter(result => 
+                    result.name && result.name.toLowerCase().includes(nameFilter)
+                );
+            }
+            
+            filteredResults = filtered;
+            updateStats(filteredResults);
+            displayResults(filteredResults);
+            showDashboardMessage(`Showing ${filteredResults.length} filtered results`, 'success');
+        }
+
+        function resetFilters() {
+            document.getElementById('filterTestId').value = 'all';
+            document.getElementById('filterClass').value = 'all';
+            document.getElementById('filterDate').value = 'all';
+            document.getElementById('filterName').value = '';
+            
+            filteredResults = [...allResults];
+            updateStats(filteredResults);
+            displayResults(filteredResults);
+            showDashboardMessage('Filters reset', 'success');
+        }
+
+        function refreshResults() {
+            loadResults();
+            showDashboardMessage('Refreshing data...', 'info');
+        }
+
+        function updateStats(results) {
+            document.getElementById('totalStudents').textContent = results.length;
+            
+            if (results.length > 0) {
+                // Calculate average percentage
+                const totalPercentage = results.reduce((sum, r) => sum + parseFloat(r.percentage || 0), 0);
+                const average = (totalPercentage / results.length).toFixed(1);
+                document.getElementById('averageScore').textContent = `${average}%`;
+                
+                // Find topper
+                const topper = results.reduce((max, r) => (r.score > max.score ? r : max), results[0]);
+                document.getElementById('topScore').textContent = `${topper.score}/85`;
+                document.getElementById('topperName').textContent = topper.name || '-';
+                
+                // Count today's tests
+                const today = new Date().toLocaleDateString();
+                const todayTests = results.filter(r => {
+                    const testDate = new Date(r.testCompleted || r.timestamp).toLocaleDateString();
+                    return testDate === today;
+                });
+                document.getElementById('todaysTests').textContent = todayTests.length;
+            } else {
+                document.getElementById('averageScore').textContent = '0%';
+                document.getElementById('topScore').textContent = `0/85`;
+                document.getElementById('topperName').textContent = '-';
+                document.getElementById('todaysTests').textContent = '0';
+            }
+        }
+
+        function displayResults(results) {
+            const tbody = document.getElementById('resultsBody');
+            
+            if (results.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="13" style="text-align: center; padding: 40px; color: #666;">
+                            <i class="fas fa-database" style="font-size: 40px; color: #ddd; margin-bottom: 15px;"></i>
+                            <h3>No Test Results Found</h3>
+                            <p>Try changing your filters or wait for students to submit tests</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            // Sort by date (newest first), then by rank
+            results.sort((a, b) => {
+                const dateA = new Date(a.testCompleted || a.timestamp);
+                const dateB = new Date(b.testCompleted || b.timestamp);
+                if (dateB - dateA !== 0) return dateB - dateA;
+                return (a.rank || 99) - (b.rank || 99);
+            });
+            
+            let html = '';
+            results.forEach((r, index) => {
+                const date = r.testDate || 
+                    (r.testCompleted ? new Date(r.testCompleted).toLocaleDateString('en-IN') : 
+                    new Date(r.timestamp).toLocaleDateString('en-IN'));
+                
+                // Determine score class
+                let scoreClass = 'poor';
+                const percentage = parseFloat(r.percentage || 0);
+                if (percentage >= 80) scoreClass = 'excellent';
+                else if (percentage >= 60) scoreClass = 'good';
+                else if (percentage >= 40) scoreClass = 'average';
+                
+                html += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td><strong>${r.testId || 'N/A'}</strong></td>
+                        <td><strong>${r.name || 'N/A'}</strong></td>
+                        <td>${r.class || '9'}</td>
+                        <td>${r.rollNumber || 'N/A'}</td>
+                        <td>${r.mobile || 'N/A'}</td>
+                        <td>${date}</td>
+                        <td><span class="score-badge ${scoreClass}">${r.score || 0}/85</span></td>
+                        <td><strong>${r.percentage || '0'}%</strong></td>
+                        <td><span style="background: #2C3E50; color: white; padding: 3px 8px; border-radius: 12px; font-weight: bold;">${r.rank || '-'}</span></td>
+                        <td>${r.timeTaken || 'N/A'}</td>
+                        <td>${r.incorrectQuestionsText || 'N/A'}</td>
+                        <td>
+                            <button onclick="openWhatsAppModal('${r.mobile}', ${r.score}, '${r.name}', '${r.rollNumber}', '${r.percentage || 0}', '${r.testId}', ${r.rank || 1}, '${r.incorrectQuestionsText || ''}')" 
+                                    class="table-action-btn whatsapp-btn-small" title="Send WhatsApp">
+                                <i class="fab fa-whatsapp"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+        }
+
+        function addManualEntry() {
+            const name = document.getElementById('manualName').value.trim();
+            const rollNumber = document.getElementById('manualRoll').value.trim();
+            const mobile = document.getElementById('manualMobile').value.trim();
+            const testId = document.getElementById('manualTestId').value.trim();
+            const score = parseInt(document.getElementById('manualScore').value);
+            const day = document.getElementById('manualDay').value;
+            const month = document.getElementById('manualMonth').value;
+            const year = document.getElementById('manualYear').value;
+            
+            if (!name || !rollNumber || !testId || !score || !day || !month || !year) {
+                alert('Please fill all required fields!');
+                return;
+            }
+            
+            const formattedDay = day.padStart(2, '0');
+            const testDate = `${formattedDay}/${month}/${year}`;
+            const testDateDB = `${formattedDay}${month}${year}`;
+            const percentage = ((score / 85) * 100).toFixed(2);
+            
+            const manualData = {
+                name: name,
+                rollNumber: rollNumber,
+                mobile: mobile || 'N/A',
+                testId: testId,
+                testDate: testDate,
+                testDateDB: testDateDB,
+                score: score,
+                percentage: percentage,
+                class: '9',
+                timestamp: new Date().toISOString(),
+                testCompleted: new Date().toISOString(),
+                timeTaken: '00:00:00',
+                incorrectQuestions: 85 - score,
+                incorrectQuestionsText: 'Manual Entry',
+                rank: 1
+            };
+            
+            // Save to Firebase
+            const uniqueKey = `${testId}_${rollNumber}_${testDateDB}`;
+            database.ref('multiSubjectTestResults/' + uniqueKey).set(manualData)
+                .then(() => {
+                    // Clear form
+                    document.getElementById('manualName').value = '';
+                    document.getElementById('manualRoll').value = '';
+                    document.getElementById('manualMobile').value = '';
+                    document.getElementById('manualTestId').value = '';
+                    document.getElementById('manualScore').value = '';
+                    document.getElementById('manualDay').value = '';
+                    document.getElementById('manualMonth').value = '';
+                    document.getElementById('manualYear').value = '';
+                    
+                    // Reload results
+                    loadResults();
+                    showDashboardMessage('Manual entry added successfully!', 'success');
+                })
+                .catch(error => {
+                    console.error('Error adding manual entry:', error);
+                    showDashboardMessage('Error adding manual entry!', 'error');
+                });
+        }
+
+        // ========== EXCEL EXPORT FUNCTIONS ==========
+        function exportToExcel() {
+            exportResultsToExcel(allResults, 'ALL_TESTS');
+        }
+
+        function exportCurrentFilterToExcel() {
+            if (filteredResults.length === 0) {
+                showDashboardMessage('No data to export!', 'error');
+                return;
+            }
+            
+            const testId = document.getElementById('filterTestId').value;
+            const filename = testId === 'all' ? 'FILTERED_TESTS' : testId;
+            exportResultsToExcel(filteredResults, filename);
+        }
+
+        function exportResultsToExcel(results, filenamePrefix) {
+            if (results.length === 0) {
+                showDashboardMessage('No data to export!', 'error');
+                return;
+            }
+            
+            // Prepare data for Excel
+            const excelData = results.map((r, index) => {
+                const testDate = r.testDate || 
+                    (r.testCompleted ? new Date(r.testCompleted).toLocaleDateString('en-IN') : 
+                    new Date(r.timestamp).toLocaleDateString('en-IN'));
+                
+                return {
+                    'Test ID': r.testId || '',
+                    'Test Date': testDate,
+                    'Student Name': r.name || '',
+                    'Roll Number': r.rollNumber || '',
+                    'Class': r.class || '',
+                    'Total Marks': 85,
+                    'Obtained Marks': r.score || 0,
+                    'Percentage': r.percentage || '0%',
+                    'Rank': r.rank || '-',
+                    'Time Taken': r.timeTaken || 'N/A',
+                    'Number of Incorrect Questions': r.incorrectQuestions || 0,
+                    'Incorrect Question Numbers': r.incorrectQuestionsText || 'N/A'
+                };
+            });
+            
+            // Create worksheet
+            const ws = XLSX.utils.json_to_sheet(excelData);
+            
+            // Create workbook
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Test Results');
+            
+            // Generate filename
+            const dateStr = new Date().toISOString().split('T')[0];
+            const filename = `${filenamePrefix}_${dateStr}.xlsx`;
+            
+            // Save file
+            XLSX.writeFile(wb, filename);
+            
+            showDashboardMessage(`Exported ${results.length} records to ${filename}`, 'success');
+        }
+
+        // ========== WHATSAPP FUNCTIONS ==========
+        function openWhatsAppModal(mobile, score, name, rollNumber, percentage, testId, rank, incorrectQuestions) {
+            if (!mobile || mobile === 'N/A') {
+                showDashboardMessage('No mobile number available for this student', 'error');
+                return;
+            }
+            
+            currentStudentForWhatsApp = {
+                mobile: mobile,
+                score: score,
+                name: name,
+                rollNumber: rollNumber,
+                percentage: percentage,
+                testId: testId,
+                rank: rank,
+                incorrectQuestions: incorrectQuestions
+            };
+            
+            // Generate preview
+            updateWhatsAppPreview();
+            
+            // Show modal
+            document.getElementById('whatsappModal').style.display = 'flex';
+        }
+
+        function closeWhatsAppModal() {
+            document.getElementById('whatsappModal').style.display = 'none';
+            currentStudentForWhatsApp = null;
+            document.getElementById('modalMessage').style.display = 'none';
+        }
+
+        function updateWhatsAppPreview() {
+            if (!currentStudentForWhatsApp) return;
+            
+            const feedback = document.getElementById('feedbackText').value;
+            const s = currentStudentForWhatsApp;
+            
+            const message = `*INTEGRAL SCHOOL PAHLAM SB PUR SAHARSA*
+
+*Name Of the Test:* Mathematics, Science, Civics - 85 Marks Test (Class 9)
+
+*Student:* ${s.name}
+*Roll No:* ${s.rollNumber}
+*Score:* ${s.score} / 85
+*Percentage:* ${s.percentage}%
+*Rank:* ${s.rank}
+*Incorrect Questions:* ${s.incorrectQuestions}
+
+*Teacher's Feedback:* ${feedback}
+
+────────────────────
+*From:* Md Seraj Ahmad  
+(TGT Math Teacher  
+ISLAMIA +2 High School  
+Simri Bakhtiyarpur, Saharsa)
+
+*Email:* seraj52.sab@gmail.com  
+*Mobile:* 9576739852
+────────────────────
+For any queries, please contact directly.`;
+            
+            document.getElementById('whatsappPreview').textContent = message;
+        }
+
+        function sendWhatsAppMessage() {
+            if (!currentStudentForWhatsApp) return;
+            
+            const s = currentStudentForWhatsApp;
+            const feedback = document.getElementById('feedbackText').value;
+            
+            const message = `*INTEGRAL SCHOOL PAHLAM SB PUR SAHARSA*
+
+*Name Of the Test:* Mathematics, Science, Civics - 85 Marks Test (Class 9)
+
+*Student:* ${s.name}
+*Roll No:* ${s.rollNumber}
+*Score:* ${s.score} / 85
+*Percentage:* ${s.percentage}%
+*Rank:* ${s.rank}
+*Incorrect Questions:* ${s.incorrectQuestions}
+
+*Teacher's Feedback:* ${feedback}
+
+────────────────────
+*From:* Md Seraj Ahmad  
+(TGT Math Teacher  
+ISLAMIA +2 High School  
+Simri Bakhtiyarpur, Saharsa)
+
+*Email:* seraj52.sab@gmail.com  
+*Mobile:* 9576739852
+────────────────────
+For any queries, please contact directly.`;
+            
+            const encodedMessage = encodeURIComponent(message);
+            const url = `https://wa.me/91${s.mobile}?text=${encodedMessage}`;
+            
+            window.open(url, '_blank');
+            closeWhatsAppModal();
+            showDashboardMessage(`WhatsApp opened for ${s.name}`, 'success');
+        }
+
+        function sendAllWhatsApp() {
+            if (filteredResults.length === 0) {
+                showDashboardMessage('No students to send!', 'error');
+                return;
+            }
+            
+            if (!confirm(`Send WhatsApp to ${filteredResults.length} students?\n\nThis will open multiple WhatsApp windows.`)) {
+                return;
+            }
+            
+            const feedback = "Good effort! Keep practicing.";
+            
+            filteredResults.forEach((student, index) => {
+                if (student.mobile && student.mobile !== 'N/A') {
+                    setTimeout(() => {
+                        const message = `*INTEGRAL SCHOOL PAHLAM SB PUR SAHARSA*
+
+*Name Of the Test:* Mathematics, Science, Civics - 85 Marks Test (Class ${student.class || 9})
+
+*Student:* ${student.name}
+*Roll No:* ${student.rollNumber}
+*Score:* ${student.score} / 85
+*Percentage:* ${student.percentage}%
+*Rank:* ${student.rank || 1}
+*Incorrect Questions:* ${student.incorrectQuestionsText || 'N/A'}
+
+*Teacher's Feedback:* ${feedback}
+
+────────────────────
+*From:* Md Seraj Ahmad  
+(TGT Math Teacher  
+ISLAMIA +2 High School  
+Simri Bakhtiyarpur, Saharsa)
+
+*Email:* seraj52.sab@gmail.com  
+*Mobile:* 9576739852
+────────────────────
+For any queries, please contact directly.`;
+                        
+                        const encodedMessage = encodeURIComponent(message);
+                        const url = `https://wa.me/91${student.mobile}?text=${encodedMessage}`;
+                        window.open(url, '_blank');
+                    }, index * 2000); // 2 second delay between each
+                }
+            });
+            
+            showDashboardMessage(`Opening WhatsApp for ${filteredResults.length} students...`, 'success');
+        }
+    </script>
+</body>
+</html>
